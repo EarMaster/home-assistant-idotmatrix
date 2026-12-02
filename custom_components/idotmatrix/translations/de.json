@@ -73,6 +73,10 @@
           "name": "Symbolfarbe",
           "description": "Nur für MDI-Symbole. Leer lassen, um die aktuelle Symbolfarbe zu behalten. In YAML auch [r, g, b] oder ein Farbname."
         },
+        "font": {
+          "name": "Schriftart",
+          "description": "Ändert auch die Entität Font, die Text: Message und Icon & Message gemeinsam nutzen. Leer lassen, um die aktuelle Schriftart zu behalten. Auf 16x16-Displays füllt Spleen die ganze Höhe."
+        },
         "background_color": {
           "name": "Hintergrundfarbe",
           "description": "Farbe hinter Symbol und Text. Standard: Schwarz."
@@ -94,6 +98,10 @@
         "color": {
           "name": "Farbe",
           "description": "Leer lassen, um die aktuelle Textfarbe zu behalten. In YAML auch [r, g, b] oder ein Farbname."
+        },
+        "font": {
+          "name": "Schriftart",
+          "description": "Ändert auch die Entität Font, die Text: Message und Icon & Message gemeinsam nutzen. Leer lassen, um die aktuelle Schriftart zu behalten. Auf 16x16-Displays füllt Spleen die ganze Höhe."
         },
         "font_size": {
           "name": "Schriftgröße",

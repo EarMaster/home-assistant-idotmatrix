@@ -19,6 +19,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
+from . import text_fonts
 from .const import CLOCK_STYLES, COLOR_PRESETS, DOMAIN, EFFECT_TYPES
 from .coordinator import IDotMatrixDataUpdateCoordinator
 
@@ -73,6 +74,8 @@ def _schema(fields: dict) -> vol.All:
 
 
 _RESTORE_AFTER = {vol.Optional(ATTR_RESTORE_AFTER): cv.positive_time_period}
+# The shared Font setting (Font select), changed together with the content.
+_FONT = {vol.Optional("font"): vol.In(list(text_fonts.FONTS))}
 
 SCHEMAS = {
     SERVICE_SHOW_ICON_MESSAGE: _schema({
@@ -80,12 +83,14 @@ SCHEMAS = {
         vol.Required("text"): cv.string,
         vol.Optional("text_color"): _rgb_color,
         vol.Optional("icon_color"): _rgb_color,
+        **_FONT,
         vol.Optional("background_color", default=[0, 0, 0]): _rgb_color,
         **_RESTORE_AFTER,
     }),
     SERVICE_SHOW_TEXT: _schema({
         vol.Required("text"): cv.string,
         vol.Optional("color"): _rgb_color,
+        **_FONT,
         vol.Optional("font_size"): vol.All(vol.Coerce(int), vol.Range(min=8, max=32)),
         vol.Optional("speed"): vol.All(vol.Coerce(int), vol.Range(min=1, max=100)),
         vol.Optional("background_color", default=[0, 0, 0]): _rgb_color,
@@ -181,6 +186,7 @@ async def _show_icon_message(coordinator: IDotMatrixDataUpdateCoordinator, call:
         **_color_settings(
             call.data, text_color="text_color", icon_color="icon_color", background_color="background_color"
         ),
+        "font": call.data.get("font"),
     }
     await _async_run(
         coordinator, call, lambda: coordinator.async_update_icon_message(display=True, **settings)
@@ -194,6 +200,7 @@ async def _show_text(coordinator: IDotMatrixDataUpdateCoordinator, call: Service
         color=call.data.get("color"),
         speed=call.data.get("speed"),
         background_color=call.data["background_color"],
+        font=call.data.get("font"),
     ))
 
 

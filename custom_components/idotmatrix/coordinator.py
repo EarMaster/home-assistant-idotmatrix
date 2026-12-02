@@ -70,6 +70,8 @@ _RESTORE_KEYS = (
     "last_image", "last_image_kind", "background_color",
     "icon_message_icon", "icon_message_text", "icon_message_text_color", "icon_message_icon_color",
     "scoreboard_home", "scoreboard_away", "countdown_minutes", "countdown_seconds",
+    # The actions can set the font with temporary content.
+    "text_font",
 )
 
 
@@ -543,12 +545,15 @@ class IDotMatrixDataUpdateCoordinator(DataUpdateCoordinator):
         color: list[int] | None = None,
         speed: int | None = None,
         background_color: list[int] | None = None,
+        font: str | None = None,
     ) -> bool:
         """Display a scrolling text message.
 
         Settings that are not given use the last ones (set via the show_text action),
         so Text: Message and Display Mode re-sends look the same as before.
         """
+        if font is not None:
+            self._state["text_font"] = font
         if font_size is not None:
             self._state["text_font_size"] = font_size
         if color is not None:
@@ -806,12 +811,19 @@ class IDotMatrixDataUpdateCoordinator(DataUpdateCoordinator):
         )
 
     async def async_update_icon_message(
-        self, display: bool = False, background_color: list[int] | None = None, **settings: str
+        self,
+        display: bool = False,
+        background_color: list[int] | None = None,
+        font: str | None = None,
+        **settings: str,
     ) -> bool:
         """Store Icon & Message settings, then display if asked to or if it is on screen.
 
         settings keys: icon, text, text_color, icon_color (colors as [r, g, b]).
+        font is the shared Font setting, also used by text mode.
         """
+        if font is not None:
+            self._state["text_font"] = font
         if background_color is not None:
             self._state["background_color"] = list(background_color)
         for key, value in settings.items():
@@ -922,6 +934,9 @@ class IDotMatrixDataUpdateCoordinator(DataUpdateCoordinator):
         """Select the font for text, and redraw text that is on screen with it."""
         self._state["text_font"] = font
         self._state_dirty = True
+        if self._pending_restore is not None:
+            # A font picked while temporary content shows must survive its restore.
+            self._pending_restore["snapshot"]["state"]["text_font"] = font
         mode = self._state.get("current_mode")
         if mode == "text" and self._state.get("last_message"):
             return await self.async_display_text(self._state["last_message"])

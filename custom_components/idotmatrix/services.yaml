@@ -23,6 +23,16 @@ show_icon_message:
       example: [255, 0, 0]
       selector:
         color_rgb:
+    font:
+      example: Spleen
+      selector:
+        select:
+          options:
+            - "Press Start 2P"
+            - "Tiny5"
+            - "Cozette"
+            - "Rain DRM3"
+            - "Spleen"
     background_color:
       default: [0, 0, 0]
       selector:
@@ -46,6 +56,16 @@ show_text:
       example: [0, 255, 255]
       selector:
         color_rgb:
+    font:
+      example: Spleen
+      selector:
+        select:
+          options:
+            - "Press Start 2P"
+            - "Tiny5"
+            - "Cozette"
+            - "Rain DRM3"
+            - "Spleen"
     font_size:
       example: 24
       selector:
