@@ -330,6 +330,12 @@ The Icon & Message entities work too — set the icon first, then the text (sett
 2. Look for devices starting with "IDM-"
 3. Note the MAC address (format: XX:XX:XX:XX:XX:XX)
 
+### Debug logs
+When reporting a problem, a debug log helps a lot:
+1. Go to **Settings → Devices & services → iDotMatrix Display**, open the **⋮** menu and choose **Enable debug logging**. This covers the integration and the Bluetooth library it uses.
+2. Reproduce the problem.
+3. Open the same menu and choose **Disable debug logging**. Your browser downloads the log file; attach it to the issue.
+
 ## Development
 
 This integration uses the [idotmatrix-api-client](https://github.com/markusressel/idotmatrix-api-client) library for device communication.
