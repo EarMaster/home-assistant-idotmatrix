@@ -341,7 +341,7 @@ When reporting a problem, a debug log helps a lot:
 This integration uses the [idotmatrix-api-client](https://github.com/markusressel/idotmatrix-api-client) library for device communication.
 
 ### Dependencies
-- `idotmatrix-api-client>=0.1.0` (imported as `idotmatrix`)
+- `idotmatrix-api-client==0.3.0` (imported as `idotmatrix`)
 - Home Assistant 2026.5 or later
 
 ## Support
