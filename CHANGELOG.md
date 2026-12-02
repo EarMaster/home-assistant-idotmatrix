@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.8] - 2026-12-02
+
+### Added
+- `idotmatrix.show_text` and `idotmatrix.show_icon_message` have an optional `font` field, so the message and the font change in one display update. It also sets the Font entity; with `restore_after` the previous font comes back (#5)
+
+### Fixed
+- Text on 16x16 displays: font size 16 and up made the display fail, because the characters were sent in the 16x32 size these displays can't show. Text there now stays within 8x16 characters, and the Display Preview shows it that way. Choose the Spleen font to fill the screen height (#4)
+
 ## [1.10.7] - 2026-11-09
 
 ### Fixed
