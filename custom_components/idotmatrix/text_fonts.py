@@ -17,8 +17,11 @@ _BUNDLED = os.path.join(os.path.dirname(__file__), "fonts")
 _INK_FULL = "ÄÅÉgjpqy"
 _INK_CORE = "Hgjpqy"
 _INK_WIDE = "MW@m"
-# Text mode sends every character as a bitmap of at most 16x32 pixels.
-_TEXT_CELL = (16, 32)
+# Text mode sends every character as a bitmap of 16x32 pixels, or 8x16 when every
+# character of the message fits that (the library decides per message).
+TEXT_CELL = (16, 32)
+# 16x16 displays fail on 16x32 characters, so text there must fit the 8x16 cell.
+SMALL_TEXT_CELL = (8, 16)
 # Sizes tried for fonts without a pixel grid, and as the last resort for others.
 _ANY_SIZE = range(4, 65)
 
@@ -110,18 +113,44 @@ def strip_face(name: str, height: int) -> tuple[Face, int]:
 
 
 @functools.lru_cache(maxsize=64)
-def text_mode_face(name: str, font_size: int) -> Face:
+def text_mode_face(name: str, font_size: int, cell: tuple[int, int] = TEXT_CELL, text: str = "") -> Face:
     """Face for the device's text mode: the largest sharp size up to ``font_size``
     whose glyphs fit the device's character cell.
 
     Rain DRM3 has no pixel grid and is used at exactly ``font_size``, as before fonts
-    were selectable.
+    were selectable. In the small 8x16 cell every glyph of ``text`` must fit too,
+    measured the way the library does, or it would switch to 16x32 characters.
     """
+    if cell == SMALL_TEXT_CELL:
+        return _small_cell_face(name, font_size, text)
     if name == "Rain DRM3":
         return Face(_library("Rain-DRM3.otf"), font_size, 1)
     faces = [
         f for f in _faces(name if name in FONTS else DEFAULT_FONT)
-        if max(_box(f, c)[2] for c in _INK_WIDE) <= _TEXT_CELL[0] and _height(f, _INK_FULL) <= _TEXT_CELL[1]
+        if max(_box(f, c)[2] for c in _INK_WIDE) <= cell[0] and _height(f, _INK_FULL) <= cell[1]
     ]
     fitting = [f for f in faces if f.size <= font_size]
     return fitting[-1] if fitting else faces[0]
+
+
+def _small_cell_face(name: str, font_size: int, text: str) -> Face:
+    chars = set(_INK_FULL + _INK_WIDE + text)
+
+    def fits(face: Face) -> bool:
+        return all(
+            box[2] <= SMALL_TEXT_CELL[0] and box[3] <= SMALL_TEXT_CELL[1]
+            for box in (_box(face, c) for c in chars)
+        )
+
+    faces = _faces(name if name in FONTS else DEFAULT_FONT)
+    fitting = [f for f in faces if f.size <= font_size and fits(f)]
+    if fitting:
+        return fitting[-1]
+    # Nothing sharp fits (Rain DRM3, or very wide glyphs in the message): the
+    # largest size of the font that fits, however it looks.
+    path = faces[0].path
+    for size in reversed(range(_ANY_SIZE[0], min(font_size, _ANY_SIZE[-1]) + 1)):
+        face = Face(path, size, 1)
+        if fits(face):
+            return face
+    return Face(path, _ANY_SIZE[0], 1)

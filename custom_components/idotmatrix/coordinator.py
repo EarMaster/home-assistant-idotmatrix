@@ -557,13 +557,14 @@ class IDotMatrixDataUpdateCoordinator(DataUpdateCoordinator):
             self._state["text_speed"] = speed
         if background_color is not None:
             self._state["text_background_color"] = list(background_color)
-        face = await self._async_text_mode_face()
+        text = message.translate(text_fonts.SUBSTITUTES)
+        face = await self._async_text_mode_face(text)
         background = tuple(self._state.get("text_background_color", (0, 0, 0)))
         color = tuple(self._state["text_color"])
         speed = self._state["text_speed"]
         success = await self._async_send_command(
             self._client.text.show_text,
-            message.translate(text_fonts.SUBSTITUTES),
+            text,
             font_path=face.path,
             font_size=face.size,
             text_color=color,
@@ -791,9 +792,10 @@ class IDotMatrixDataUpdateCoordinator(DataUpdateCoordinator):
                 return native
             return await self.hass.async_add_executor_job(preview.blank_gif, size)
         if mode == "text" and state.get("last_message"):
-            face = await self._async_text_mode_face()
+            text = state["last_message"].translate(text_fonts.SUBSTITUTES)
+            face = await self._async_text_mode_face(text)
             return await self.hass.async_add_executor_job(
-                preview.text_preview_gif, state["last_message"].translate(text_fonts.SUBSTITUTES),
+                preview.text_preview_gif, text,
                 face.path, face.size, tuple(state.get("text_color", (255, 255, 255))), size,
                 tuple(state.get("text_background_color", (0, 0, 0))),
             )
@@ -902,10 +904,15 @@ class IDotMatrixDataUpdateCoordinator(DataUpdateCoordinator):
         img.save(out, format="PNG")
         return out.getvalue()
 
-    async def _async_text_mode_face(self) -> text_fonts.Face:
+    async def _async_text_mode_face(self, message: str) -> text_fonts.Face:
         """The selected font at the size text mode uses for the current font size."""
+        if self.screen_size_px <= 16:
+            cell = text_fonts.SMALL_TEXT_CELL
+        else:
+            # Only the small cell depends on the message; keep the cache key short.
+            cell, message = text_fonts.TEXT_CELL, ""
         return await self.hass.async_add_executor_job(
-            text_fonts.text_mode_face, self._state["text_font"], self._state["text_font_size"]
+            text_fonts.text_mode_face, self._state["text_font"], self._state["text_font_size"], cell, message
         )
 
     def _background(self) -> tuple[int, int, int]:

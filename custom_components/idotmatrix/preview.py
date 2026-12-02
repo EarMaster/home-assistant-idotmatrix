@@ -83,17 +83,25 @@ def text_preview_gif(
     from PIL import Image, ImageDraw, ImageFont
 
     font = ImageFont.truetype(font_path, font_size)
-    strip = Image.new("1", (max(1, _GLYPH_W * len(message)), _GLYPH_H), 0)
+    glyph_w, glyph_h = _GLYPH_W, _GLYPH_H
+    if size <= 16:
+        # 16x16 displays show the library's compact 8x16 cell, which it uses
+        # whenever every character fits it (text mode picks fonts that do).
+        probe = ImageDraw.Draw(Image.new("1", (1, 1), 0))
+        boxes = [probe.textbbox((0, 0), text=char, font=font) for char in message]
+        if all(box[2] <= 8 and box[3] <= 16 for box in boxes):
+            glyph_w, glyph_h = 8, 16
+    strip = Image.new("1", (max(1, glyph_w * len(message)), glyph_h), 0)
     for index, char in enumerate(message):
-        cell = Image.new("1", (_GLYPH_W, _GLYPH_H), 0)
+        cell = Image.new("1", (glyph_w, glyph_h), 0)
         draw = ImageDraw.Draw(cell)
         # Same (quirky) centring as the library: it treats bbox right/bottom as size.
         _, _, text_width, text_height = draw.textbbox((0, 0), text=char, font=font)
-        draw.text(((_GLYPH_W - text_width) // 2, (_GLYPH_H - text_height) // 2), char, fill=1, font=font)
-        strip.paste(cell, (index * _GLYPH_W, 0))
+        draw.text(((glyph_w - text_width) // 2, (glyph_h - text_height) // 2), char, fill=1, font=font)
+        strip.paste(cell, (index * glyph_w, 0))
 
-    if size != _GLYPH_H:
-        scale = size / _GLYPH_H
+    if size != glyph_h:
+        scale = size / glyph_h
         strip = strip.resize((max(1, round(strip.width * scale)), size), Image.NEAREST)
     mask = strip.convert("L")
     colored = Image.new("RGB", mask.size, bg_color)
