@@ -122,6 +122,20 @@ _TEXT_GLYPH_GAP_PX = 1
 _TEXT_SPACE_PX = 3
 _SCROLL_PADDING_PX = 2
 
+_Box = tuple[int, int, int, int]  # x, y, width, height
+
+
+def _icon_message_layout(width: int, height: int) -> tuple[_Box, _Box]:
+    """Where Icon & Message draws the icon and the text: (icon box, text box).
+
+    The icon takes the top 55 % of the screen and the text the strip below it, both
+    the full width of the screen. On the 48x24 display this keeps short texts such as
+    a time or a temperature still; with the icon left of the text they would scroll.
+    """
+    icon_height = max(8, int(height * 0.55))
+    return (0, 0, width, icon_height), (0, icon_height, width, height - icon_height)
+
+
 # The device clock drifts and does not know about DST, so it is re-synced daily
 # and whenever Home Assistant's UTC offset changes.
 _TIME_RESYNC_INTERVAL = timedelta(hours=24)
@@ -200,10 +214,11 @@ class IDotMatrixDataUpdateCoordinator(DataUpdateCoordinator):
         from idotmatrix.connection_manager import ConnectionListener
         from idotmatrix.screensize import ScreenSize
 
-        screen_size_key = entry.data.get(CONF_SCREEN_SIZE, DEFAULT_SCREEN_SIZE)
-        self.screen_size_px: int = int(screen_size_key.split("x")[0])
+        screen_size = ScreenSize[SCREEN_SIZES[entry.data.get(CONF_SCREEN_SIZE, DEFAULT_SCREEN_SIZE)]]
+        # (width, height) in pixels: the 24x48 display is 48 wide and 24 high.
+        self.screen_width, self.screen_height = screen_size.value
         self._client = IDotMatrixClient(
-            screen_size=ScreenSize[SCREEN_SIZES[screen_size_key]],
+            screen_size=screen_size,
             mac_address=self.mac_address,
             transport_factory=self._create_transport,
             # Home Assistant handles SIGINT/SIGTERM itself.
@@ -749,7 +764,7 @@ class IDotMatrixDataUpdateCoordinator(DataUpdateCoordinator):
             icon_data = await self._fetch_image_data(icon_source)
         return await self.hass.async_add_executor_job(
             self._create_icon_message_gif,
-            icon_data, self._state.get("icon_message_text", "").strip(), self.screen_size_px,
+            icon_data, self._state.get("icon_message_text", "").strip(), self.screen_width, self.screen_height,
             tuple(self._state["icon_message_text_color"]), self._background(), self._state["text_font"],
         )
 
@@ -771,17 +786,19 @@ class IDotMatrixDataUpdateCoordinator(DataUpdateCoordinator):
             native = await self._async_render_preview(mode, now)
         except Exception as ex:
             _LOGGER.debug("Preview rendering failed for %s: %s", mode, ex)
-            native = await self.hass.async_add_executor_job(preview.blank_gif, self.screen_size_px)
+            native = await self.hass.async_add_executor_job(
+                preview.blank_gif, self.screen_width, self.screen_height
+            )
         if native != self.preview_native:
             self.preview_native = native
             self.preview_version = dt_util.utcnow()
 
     async def _async_render_preview(self, mode: str, now) -> bytes:
         """Native-resolution GIF approximating what the display shows right now."""
-        size = self.screen_size_px
+        width, height = self.screen_width, self.screen_height
         state = self._state
         if not state.get("is_on", False):
-            return await self.hass.async_add_executor_job(preview.blank_gif, size)
+            return await self.hass.async_add_executor_job(preview.blank_gif, width, height)
         captured = self._captured_preview
         if captured is not None and captured[0] == self._content_generation:
             return captured[1]
@@ -795,19 +812,19 @@ class IDotMatrixDataUpdateCoordinator(DataUpdateCoordinator):
                     self._adapt_image, image_data, True, animation.is_lametric(state["last_image"])
                 )
                 return native
-            return await self.hass.async_add_executor_job(preview.blank_gif, size)
+            return await self.hass.async_add_executor_job(preview.blank_gif, width, height)
         if mode == "text" and state.get("last_message"):
             text = state["last_message"].translate(text_fonts.SUBSTITUTES)
             face = await self._async_text_mode_face(text)
             return await self.hass.async_add_executor_job(
                 preview.text_preview_gif, text,
-                face.path, face.size, tuple(state.get("text_color", (255, 255, 255))), size,
+                face.path, face.size, tuple(state.get("text_color", (255, 255, 255))), width, height,
                 tuple(state.get("text_background_color", (0, 0, 0))),
             )
         icon, label, color = preview.fallback_spec(mode, state, now)
         icon_data = await self._get_mdi_icon_bytes(icon[4:], color)
         return await self.hass.async_add_executor_job(
-            self._create_icon_message_gif, icon_data, label, size, color, (0, 0, 0), state["text_font"]
+            self._create_icon_message_gif, icon_data, label, width, height, color, (0, 0, 0), state["text_font"]
         )
 
     async def async_update_icon_message(
@@ -855,11 +872,11 @@ class IDotMatrixDataUpdateCoordinator(DataUpdateCoordinator):
         await _ensure(font_path, _MDI_FONT_URL)
         await _ensure(css_path, _MDI_CSS_URL)
 
-        # Render at exactly the icon-strip height so the glyph is pixel-exact and
+        # Render at exactly the size of the icon area so the glyph is pixel-exact and
         # needs no rescaling (rescaling a square render into the strip squished it).
-        icon_height = max(8, int(self.screen_size_px * 0.55))
+        _, _, icon_width, icon_height = _icon_message_layout(self.screen_width, self.screen_height)[0]
         return await self.hass.async_add_executor_job(
-            self._render_mdi_icon, icon_name, font_path, css_path, icon_height, color
+            self._render_mdi_icon, icon_name, font_path, css_path, min(icon_width, icon_height), color
         )
 
     @classmethod
@@ -918,7 +935,7 @@ class IDotMatrixDataUpdateCoordinator(DataUpdateCoordinator):
 
     async def _async_text_mode_face(self, message: str) -> text_fonts.Face:
         """The selected font at the size text mode uses for the current font size."""
-        if self.screen_size_px <= 16:
+        if self.screen_height <= 16:
             cell = text_fonts.SMALL_TEXT_CELL
         else:
             # Only the small cell depends on the message; keep the cache key short.
@@ -1041,21 +1058,21 @@ class IDotMatrixDataUpdateCoordinator(DataUpdateCoordinator):
         from idotmatrix.modules.image import ImageModule
         from idotmatrix.util.image_utils import ResizeMode
 
-        size = self.screen_size_px
+        width, height = self.screen_width, self.screen_height
         bg = self._background()
         if pixel_art:
-            gif_data = animation.fullscreen_gif(image_data, size, bg)
+            gif_data = animation.fullscreen_gif(image_data, width, height, bg)
             return True, gif_data, gif_data
         if self._detect_gif(image_data):
             gif_data = self._client.gif._load_gif_and_adapt_to_canvas(
-                io.BytesIO(image_data), size, ResizeMode.FIT, True, bg, None,
+                io.BytesIO(image_data), (width, height), ResizeMode.FIT, True, bg, None,
             )
             return True, gif_data, gif_data
         processed = self._process_static_image(image_data, sharpen, bg)
         rgb = ImageModule._load_image_and_adapt_to_canvas(
-            io.BytesIO(processed), size, ResizeMode.FIT, False, bg
+            io.BytesIO(processed), (width, height), ResizeMode.FIT, False, bg
         )
-        return False, processed, preview.rgb_to_gif(rgb, size)
+        return False, processed, preview.rgb_to_gif(rgb, width, height)
 
     async def _upload_static_image(self, image_data: bytes, background_color: tuple) -> bool:
         """Upload static image bytes to the device."""
@@ -1115,24 +1132,26 @@ class IDotMatrixDataUpdateCoordinator(DataUpdateCoordinator):
     def _create_icon_message_gif(
         icon_data: bytes,
         message: str,
-        screen_size: int,
+        width: int,
+        height: int,
         text_color: tuple,
         bg_color: tuple,
         font_name: str = text_fonts.DEFAULT_FONT,
     ) -> bytes:
-        """Create an animated GIF: icon in top strip, scrolling text in bottom strip.
+        """Create an animated GIF of the screen's size: the icon, and scrolling text.
 
         Animated icons (GIFs, e.g. LaMetric icons) keep animating; the icon and text
         loops are combined so both restart cleanly when the GIF loops.
         """
         from PIL import Image, ImageDraw
 
-        icon_height = max(8, int(screen_size * 0.55))
-        text_height = screen_size - icon_height
+        icon_box, text_box = _icon_message_layout(width, height)
+        icon_x, icon_y, icon_width, icon_height = icon_box
+        text_left, text_top, text_box_width, text_height = text_box
 
-        # Fit into the icon strip keeping the aspect ratio, centred horizontally.
+        # Fit into the icon area keeping the aspect ratio, centred.
         icon_frames = [
-            (ms, animation.fit_image(img, screen_size, icon_height))
+            (ms, animation.fit_image(img, icon_width, icon_height))
             for ms, img in animation.load_frames(icon_data, bg_color)
         ]
 
@@ -1176,9 +1195,9 @@ class IDotMatrixDataUpdateCoordinator(DataUpdateCoordinator):
         # scrolls back, so it never leaves the screen. Frame count stays within the
         # device's 64-frame limit by scrolling more pixels per frame for long text.
         # Scrolling text keeps a small gap to the screen edges at both turning points.
-        overflow = text_width + 2 * _SCROLL_PADDING_PX - screen_size
-        if text_width <= screen_size:
-            text_timeline = [(1000, (screen_size - text_width) // 2)]
+        overflow = text_width + 2 * _SCROLL_PADDING_PX - text_box_width
+        if text_width <= text_box_width:
+            text_timeline = [(1000, (text_box_width - text_width) // 2)]
             pauses: tuple[int, ...] = ()
         else:
             max_steps = (_GIF_MAX_FRAMES - 2 * _PING_PONG_PAUSE_FRAMES) // 2
@@ -1201,16 +1220,22 @@ class IDotMatrixDataUpdateCoordinator(DataUpdateCoordinator):
         frames = []
         for _, (icon_index, x) in timeline:
             icon_img = icon_frames[icon_index][1]
-            frame = Image.new("RGB", (screen_size, screen_size), bg_color)
-            frame.paste(icon_img, ((screen_size - icon_img.width) // 2, (icon_height - icon_img.height) // 2))
-            frame.paste(text_surf, (x, icon_height))
+            frame = Image.new("RGB", (width, height), bg_color)
+            frame.paste(icon_img, (
+                icon_x + (icon_width - icon_img.width) // 2,
+                icon_y + (icon_height - icon_img.height) // 2,
+            ))
+            # Scrolling text stays within its box.
+            text_area = Image.new("RGB", (text_box_width, text_height), bg_color)
+            text_area.paste(text_surf, (x, 0))
+            frame.paste(text_area, (text_left, text_top))
             frames.append(frame)
 
         import logging as _logging
         _logging.getLogger(__name__).debug(
-            "icon+message GIF: screen=%d icon_height=%d text_height=%d msg_w=%d "
+            "icon+message GIF: screen=%dx%d icon=%s text=%s msg_w=%d "
             "icon_frames=%d frames=%d loop=%dms",
-            screen_size, icon_height, text_height, text_width, len(icon_frames), len(frames),
+            width, height, icon_box, text_box, text_width, len(icon_frames), len(frames),
             animation.cycle_ms(timeline),
         )
 

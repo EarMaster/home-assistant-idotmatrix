@@ -14,6 +14,6 @@
   "integration_type": "device",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/EarMaster/home-assistant-idotmatrix/issues",
-  "requirements": ["idotmatrix-api-client==0.3.0"],
+  "requirements": ["idotmatrix-api-client==1.2.0"],
   "version": "1.10.8"
 }

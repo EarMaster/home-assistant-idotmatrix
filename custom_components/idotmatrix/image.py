@@ -61,7 +61,8 @@ class IDotMatrixPreviewImage(IDotMatrixEntity, ImageEntity):
         version = self.coordinator.preview_version
         if self._cached is None or self._cached[0] != version:
             upscaled = await self.hass.async_add_executor_job(
-                preview.upscale_gif, native, preview.upscale_factor(self.coordinator.screen_size_px)
+                preview.upscale_gif, native,
+                preview.upscale_factor(self.coordinator.screen_width, self.coordinator.screen_height),
             )
             self._cached = (version, upscaled)
         return self._cached[1]
