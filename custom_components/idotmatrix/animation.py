@@ -112,7 +112,7 @@ def save_gif(frames: list, durations: list[int]) -> bytes:
     return out.getvalue()
 
 
-def fullscreen_gif(image_data: bytes, size: int, bg_color: tuple = (0, 0, 0)) -> bytes:
+def fullscreen_gif(image_data: bytes, width: int, height: int, bg_color: tuple = (0, 0, 0)) -> bytes:
     """Render a (LaMetric) pixel-art image centred on the whole canvas."""
     from PIL import Image
 
@@ -122,9 +122,9 @@ def fullscreen_gif(image_data: bytes, size: int, bg_color: tuple = (0, 0, 0)) ->
         timeline = [(1000, timeline[0][1])]
     images = []
     for _, i in timeline:
-        icon = fit_image(frames[i][1], size, size)
-        canvas = Image.new("RGB", (size, size), bg_color)
-        canvas.paste(icon, ((size - icon.width) // 2, (size - icon.height) // 2))
+        icon = fit_image(frames[i][1], width, height)
+        canvas = Image.new("RGB", (width, height), bg_color)
+        canvas.paste(icon, ((width - icon.width) // 2, (height - icon.height) // 2))
         images.append(canvas)
     return save_gif(images, [int(ms) for ms, _ in timeline])
 

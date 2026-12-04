@@ -217,6 +217,12 @@ async def _start_countdown(coordinator: IDotMatrixDataUpdateCoordinator, call: S
 async def _set_scoreboard(coordinator: IDotMatrixDataUpdateCoordinator, call: ServiceCall) -> None:
     home = call.data.get("home", coordinator.data.get("scoreboard_home", 0))
     away = call.data.get("away", coordinator.data.get("scoreboard_away", 0))
+    if max(home, away) > coordinator.scoreboard_max:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="scoreboard_out_of_range",
+            translation_placeholders={"device": coordinator.device_name, "max": str(coordinator.scoreboard_max)},
+        )
     await _async_run(coordinator, call, lambda: coordinator.async_display_scoreboard(home, away))
 
 

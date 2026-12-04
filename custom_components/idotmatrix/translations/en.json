@@ -52,6 +52,16 @@
       }
     }
   },
+  "selector": {
+    "screen_size": {
+      "options": {
+        "16x16": "16x16",
+        "32x32": "32x32",
+        "64x64": "64x64",
+        "24x48": "24x48 (48 wide, 24 high)"
+      }
+    }
+  },
   "services": {
     "show_icon_message": {
       "name": "Show icon & message",
@@ -239,6 +249,9 @@
     }
   },
   "exceptions": {
+    "scoreboard_out_of_range": {
+      "message": "{device} shows scores from 0 to {max}."
+    },
     "no_target_display": {
       "message": "No loaded iDotMatrix display found in the selected target."
     },

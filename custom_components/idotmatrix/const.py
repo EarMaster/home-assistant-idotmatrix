@@ -16,11 +16,13 @@ DEFAULT_SCREEN_SIZE = "32x32"
 # Platforms
 PLATFORMS = ["light", "switch", "text", "select", "button", "number", "image"]
 
-# Screen sizes (display label → ScreenSize enum member name)
+# Screen sizes (key stored in the config entry → ScreenSize enum member name).
+# The labels are in strings.json (selector.screen_size); 24x48 is 48 wide and 24 high.
 SCREEN_SIZES = {
     "16x16": "SIZE_16x16",
     "32x32": "SIZE_32x32",
     "64x64": "SIZE_64x64",
+    "24x48": "SIZE_24x48",
 }
 
 # Services

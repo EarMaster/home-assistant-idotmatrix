@@ -15,7 +15,7 @@ A custom Home Assistant integration for iDotMatrix LED displays that provides de
 - **Stable Connection**: Persistent Bluetooth connection with automatic reconnect — commands work reliably without manual intervention
 - **Screen Controls**: Flip/rotate screen orientation
 - **Chronograph**: Start, stop, and reset stopwatch functionality
-- **Scoreboard**: Display two scores (0–999 each) for home and away teams
+- **Scoreboard**: Display two scores (0–999 each, 0–99 on the 24×48) for home and away teams
 - **Countdown**: Display a countdown timer with start, pause, stop, and restart controls; optionally syncs automatically with a Home Assistant Timer entity
 - **Time Synchronization**: Sync device time with Home Assistant — automatically on connect, once a day and when the UTC offset changes (daylight saving time)
 
@@ -45,7 +45,7 @@ A custom Home Assistant integration for iDotMatrix LED displays that provides de
 3. Choose between automatic device discovery or manual entry:
    - **Automatic**: The integration will scan for nearby iDotMatrix devices
    - **Manual**: Enter the device name and MAC address manually
-4. Select your display's **screen size** (16×16, 32×32, or 64×64 pixels). Most IDM- devices are 32×32 — check the back of the device or its packaging if unsure.
+4. Select your display's **screen size** (16×16, 32×32, 64×64, or 24×48, which is 48 pixels wide and 24 high). Most IDM- devices are 32×32 — check the back of the device or its packaging if unsure.
 
 ### Device Discovery
 
@@ -103,15 +103,15 @@ Once configured, the integration creates several entities:
 - **Effect: Mode**: Select visual effects
 - **Font**: The font for all text the integration draws: **Text: Message** (and `idotmatrix.show_text`) and **Icon & Message** (and `idotmatrix.show_icon_message`). Changing it redraws text that is on screen. Each font is drawn at the largest size where every font pixel is a whole number of LEDs, so it stays sharp:
 
-  | Font | Look | Characters | Icon & Message text (16 / 32 / 64 px screen) |
+  | Font | Look | Characters | Icon & Message text (16 / 32 / 64 px / 24×48 screen) |
   |---|---|---|---|
-  | Press Start 2P (default) | bold, wide, arcade | most European languages (German, French, Spanish, Nordic, Polish, Czech, Hungarian, Turkish, …), € and ° | 8 / 8 / 24 px |
-  | Tiny5 | small, narrow | most European languages | 8 / 8 / 16 px (accents clipped on 16×16) |
-  | Cozette | thin, terminal | most European languages | 7 / 13 / 26 px (not quite sharp on 16×16) |
-  | Rain DRM3 | rounded | most European languages except Turkish (ğ, ı, İ) and Esperanto | 6 / 13 / 24 px |
-  | Spleen | thin, terminal | most European languages; ASCII only on 16×16 | 8 / 16 / 24 px |
+  | Press Start 2P (default) | bold, wide, arcade | most European languages (German, French, Spanish, Nordic, Polish, Czech, Hungarian, Turkish, …), € and ° | 8 / 8 / 24 / 8 px |
+  | Tiny5 | small, narrow | most European languages | 8 / 8 / 16 / 8 px (accents clipped on 16×16) |
+  | Cozette | thin, terminal | most European languages | 7 / 13 / 26 / 13 px (not quite sharp on 16×16, accents clipped on 24×48) |
+  | Rain DRM3 | rounded | most European languages except Turkish (ğ, ı, İ) and Esperanto | 6 / 13 / 24 / 9 px |
+  | Spleen | thin, terminal | most European languages; ASCII only on 16×16 | 8 / 16 / 24 / 8 px |
 
-  For **Text: Message** the font size is rounded down to the font's nearest sharp size that fits the display's 16×32 character cell (Rain DRM3 uses the exact size). On 16×16 displays the cell is 8×16, so only **Spleen** (at size 16) fills the screen height; the other fonts stay smaller. Characters a font lacks are left out or shown as a box.
+  For **Text: Message** the font size is rounded down to the font's nearest sharp size that fits the display's 16×32 character cell (Rain DRM3 uses the exact size). On 16×16 and 24×48 displays the cell is 8×16, so only **Spleen** (at size 16) fills its height; the other fonts stay smaller. Characters a font lacks are left out or shown as a box.
 - **Icon & Message: Text Color** / **Icon & Message: Icon Color**: Preset colors used by Icon & Message. The icon color applies to MDI icons only — LaMetric icons and image files keep their own colors. Changing either re-sends the message if it is currently on screen. Any other color can be set with the `idotmatrix.show_icon_message` action; the select then shows `custom`.
 
 ### Image Entities
@@ -121,7 +121,7 @@ Once configured, the integration creates several entities:
   - **Labelled placeholder** (icon + current value) for modes the display draws itself: clock (Home Assistant's time, updated every minute), scoreboard, countdown (start value), chronograph and effects
   - Black when the display is off. Brightness and screen flip are not reflected.
 
-  Tip: in a Picture Entity card, set `aspect_ratio: 1` (or `fit_mode: contain`) so the square preview isn't cropped. Each content change records one state row; exclude the entity from the recorder if you don't want that history.
+  Tip: in a Picture Entity card, set `aspect_ratio: 1` (`2` for a 24×48 display, whose preview is twice as wide as high) or `fit_mode: contain` so the preview isn't cropped. Each content change records one state row; exclude the entity from the recorder if you don't want that history.
 
 ### Actions
 All actions target a display by device, entity or area, and their editor is translated (English, German).
@@ -140,8 +140,8 @@ The actions `show_text`, `show_icon_message` and `show_image` take a **`backgrou
 All actions accept **`restore_after`**: after that time the display returns to what it showed before (e.g. the clock), including that screen's text, colors and scores. For a countdown, the time counts from when the countdown ends. Several notifications in a row all return to the original screen, and anything else you show in the meantime cancels the restore.
 
 ### Number Entities
-- **Scoreboard: Home**: Home team score (0–999). Setting the value immediately sends both scores to the display.
-- **Scoreboard: Away**: Away team score (0–999). Setting the value immediately sends both scores to the display.
+- **Scoreboard: Home**: Home team score (0–999, 0–99 on the 24×48). Setting the value immediately sends both scores to the display.
+- **Scoreboard: Away**: Away team score (0–999, 0–99 on the 24×48). Setting the value immediately sends both scores to the display.
 - **Countdown: Minutes**: Minutes component of the countdown duration (0–59). Setting the value starts the countdown immediately.
 - **Countdown: Seconds**: Seconds component of the countdown duration (0–59). Setting the value starts the countdown immediately.
 
