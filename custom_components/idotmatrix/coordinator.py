@@ -935,7 +935,8 @@ class IDotMatrixDataUpdateCoordinator(DataUpdateCoordinator):
 
     async def _async_text_mode_face(self, message: str) -> text_fonts.Face:
         """The selected font at the size text mode uses for the current font size."""
-        if self.screen_height <= 16:
+        # Below 32 rows the library draws every character in the 8x16 cell.
+        if self.screen_height < 32:
             cell = text_fonts.SMALL_TEXT_CELL
         else:
             # Only the small cell depends on the message; keep the cache key short.
@@ -1247,8 +1248,15 @@ class IDotMatrixDataUpdateCoordinator(DataUpdateCoordinator):
 
     # Scoreboard
 
+    @property
+    def scoreboard_max(self) -> int:
+        """Highest score the display shows on one side (99 on the 24x48, else 999)."""
+        return self._client.scoreboard.max_count
+
     async def async_display_scoreboard(self, home: int, away: int) -> bool:
-        """Display a scoreboard with two scores (0–999 each)."""
+        """Display a scoreboard with two scores (0 to scoreboard_max each)."""
+        home = max(0, min(self.scoreboard_max, home))
+        away = max(0, min(self.scoreboard_max, away))
         success = await self._async_send_command(
             self._client.scoreboard.show, home, away
         )
