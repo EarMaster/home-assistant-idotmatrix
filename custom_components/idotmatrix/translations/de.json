@@ -249,6 +249,9 @@
     }
   },
   "exceptions": {
+    "scoreboard_out_of_range": {
+      "message": "{device} zeigt Punktestände von 0 bis {max}."
+    },
     "no_target_display": {
       "message": "Im gewählten Ziel wurde kein geladenes iDotMatrix-Display gefunden."
     },

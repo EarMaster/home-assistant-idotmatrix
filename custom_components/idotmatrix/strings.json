@@ -249,6 +249,9 @@
     }
   },
   "exceptions": {
+    "scoreboard_out_of_range": {
+      "message": "{device} shows scores from 0 to {max}."
+    },
     "no_target_display": {
       "message": "No loaded iDotMatrix display found in the selected target."
     },
