@@ -14,7 +14,7 @@ from datetime import datetime
 from typing import Any
 
 
-PREVIEW_TARGET_PX = 320  # upscaled output size (approx.; 16/32/64 px → ×20/×10/×5)
+PREVIEW_TARGET_PX = 320  # upscaled longer side (approx.; 16/32/64 px → ×20/×10/×5, 48×24 → ×6)
 _GIF_MAX_FRAMES = 64
 
 # Library text glyph cells (idotmatrix/modules/text.py): 16×32, regardless of screen size.
@@ -35,18 +35,18 @@ def _save_gif(frames: list, durations: list[int] | int) -> bytes:
     return out.getvalue()
 
 
-def blank_gif(size: int) -> bytes:
+def blank_gif(width: int, height: int) -> bytes:
     """A single black frame (display off, or nothing known)."""
     from PIL import Image
 
-    return _save_gif([Image.new("RGB", (size, size), (0, 0, 0))], 1000)
+    return _save_gif([Image.new("RGB", (width, height), (0, 0, 0))], 1000)
 
 
-def rgb_to_gif(rgb: bytes | bytearray, size: int) -> bytes:
-    """Single-frame GIF from the raw RGB buffer the library uploads for static images."""
+def rgb_to_gif(rgb: bytes | bytearray, width: int, height: int) -> bytes:
+    """Single-frame GIF from the raw RGB buffer (row by row) the library uploads for static images."""
     from PIL import Image
 
-    return _save_gif([Image.frombytes("RGB", (size, size), bytes(rgb))], 1000)
+    return _save_gif([Image.frombytes("RGB", (width, height), bytes(rgb))], 1000)
 
 
 def upscale_gif(native_gif: bytes, factor: int) -> bytes:
@@ -66,25 +66,32 @@ def upscale_gif(native_gif: bytes, factor: int) -> bytes:
     return _save_gif(frames, durations if len(durations) > 1 else durations[0])
 
 
-def upscale_factor(size: int) -> int:
-    return max(1, PREVIEW_TARGET_PX // size)
+def upscale_factor(width: int, height: int) -> int:
+    """Whole factor that enlarges the longer side to about PREVIEW_TARGET_PX."""
+    return max(1, PREVIEW_TARGET_PX // max(width, height))
 
 
 def text_preview_gif(
-    message: str, font_path: str, font_size: int, color: tuple, size: int, bg_color: tuple = (0, 0, 0)
+    message: str,
+    font_path: str,
+    font_size: int,
+    color: tuple,
+    width: int,
+    height: int,
+    bg_color: tuple = (0, 0, 0),
 ) -> bytes:
     """Approximate the device's scrolling text.
 
     Glyphs are drawn exactly like the library does before sending them (16×32 "1"-mode
     cell per character, centred with textbbox); the scrolling itself happens on the
-    device, so the marquee here is an approximation. For 16×16 / 64×64 screens the
-    glyph strip is scaled to the screen height.
+    device, so the marquee here is an approximation. On screens that are not 32 pixels
+    high the glyph strip is scaled to the screen height.
     """
     from PIL import Image, ImageDraw, ImageFont
 
     font = ImageFont.truetype(font_path, font_size)
     glyph_w, glyph_h = _GLYPH_W, _GLYPH_H
-    if size <= 16:
+    if height <= 16:
         # 16x16 displays show the library's compact 8x16 cell, which it uses
         # whenever every character fits it (text mode picks fonts that do).
         probe = ImageDraw.Draw(Image.new("1", (1, 1), 0))
@@ -100,22 +107,22 @@ def text_preview_gif(
         draw.text(((glyph_w - text_width) // 2, (glyph_h - text_height) // 2), char, fill=1, font=font)
         strip.paste(cell, (index * glyph_w, 0))
 
-    if size != glyph_h:
-        scale = size / glyph_h
-        strip = strip.resize((max(1, round(strip.width * scale)), size), Image.NEAREST)
+    if height != glyph_h:
+        scale = height / glyph_h
+        strip = strip.resize((max(1, round(strip.width * scale)), height), Image.NEAREST)
     mask = strip.convert("L")
     colored = Image.new("RGB", mask.size, bg_color)
     colored.paste(color, mask=mask)
 
     # Marquee: enter from the right edge, scroll until fully gone.
-    travel = size + colored.width
+    travel = width + colored.width
     step = max(1, math.ceil(travel / _GIF_MAX_FRAMES))
     frame_ms = min(_MARQUEE_MAX_FRAME_MS, _MARQUEE_MS_PER_PX * step)
-    y = (size - colored.height) // 2
+    y = (height - colored.height) // 2
     frames = []
     for offset in range(0, travel, step):
-        frame = Image.new("RGB", (size, size), bg_color)
-        frame.paste(colored, (size - offset, y))
+        frame = Image.new("RGB", (width, height), bg_color)
+        frame.paste(colored, (width - offset, y))
         frames.append(frame)
     return _save_gif(frames, frame_ms)
 

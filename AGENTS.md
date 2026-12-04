@@ -75,7 +75,7 @@ Brightness conversion: HA uses 0–255, device uses 5–100%. Coordinator conver
 1. **Auto-discovery** (`async_step_bluetooth`): HA's Bluetooth subsystem surfaces IDM- devices; flow shows a confirmation prompt.
 2. **Manual** (`async_step_user` → `async_step_discovery` → optionally `async_step_manual`): queries `bluetooth.async_discovered_service_info` and shows a picker; a checkbox switches to manual MAC entry.
 
-A **configure** step lets the user select the screen size (`CONF_SCREEN_SIZE`), which is stored in `entry.data` and passed to `IDotMatrixClient` at startup.
+A **configure** step lets the user select the screen size (`CONF_SCREEN_SIZE`, a key of `const.SCREEN_SIZES`, labels in the `selector` section of `strings.json`), which is stored in `entry.data` and passed to `IDotMatrixClient` at startup. The coordinator keeps it as `screen_width` and `screen_height` (the `ScreenSize` value): not every display is square, the 24x48 is 48 pixels wide and 24 high, so everything drawn for the device or the preview uses both.
 
 Options flow (`IDotMatrixOptionsFlowHandler`) exposes `scan_interval` (10–300 s), `connection_timeout` (5–120 s), and `retry_attempts` (1–10).
 
