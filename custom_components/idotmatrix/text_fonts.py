@@ -85,6 +85,24 @@ def _box(face: Face, text: str) -> tuple[int, int, int, int]:
     return ImageDraw.Draw(Image.new("1", (1, 1))).textbbox((0, 0), text, font=load(face))
 
 
+def _ink(face: Face, char: str) -> bytes:
+    from PIL import Image, ImageDraw
+
+    image = Image.new("1", (64, 64))
+    ImageDraw.Draw(image).text((0, 0), char, fill=1, font=load(face))
+    return image.tobytes()
+
+
+def _has_glyphs(face: Face, text: str) -> bool:
+    """Whether the face draws every visible character of ``text`` itself.
+
+    A missing character is drawn as the font's fallback glyph (a box, or nothing),
+    which is what a private-use code point that no font has looks like.
+    """
+    missing = _ink(face, "\U0010fffd")
+    return all(_ink(face, c) != missing for c in set(text) if not c.isspace())
+
+
 def _height(face: Face, text: str) -> int:
     box = _box(face, text)
     return box[3] - box[1]
@@ -143,9 +161,18 @@ def _small_cell_face(name: str, font_size: int, text: str) -> Face:
         )
 
     faces = _faces(name if name in FONTS else DEFAULT_FONT)
-    fitting = [f for f in faces if f.size <= font_size and fits(f)]
-    if fitting:
-        return fitting[-1]
+    fitting = [f for f in faces if fits(f)]
+    smaller = [f for f in fitting if f.size <= font_size]
+    if smaller:
+        if _has_glyphs(smaller[-1], text):
+            return smaller[-1]
+        # A size that can draw the message beats the exact size: Spleen 5x8 is
+        # ASCII only, so umlauts at a small font size take its 6x12 face instead.
+        drawable = [f for f in fitting if _has_glyphs(f, text)]
+        if drawable:
+            drawable_smaller = [f for f in drawable if f.size <= font_size]
+            return drawable_smaller[-1] if drawable_smaller else drawable[0]
+        return smaller[-1]
     # Nothing sharp fits (Rain DRM3, or very wide glyphs in the message): the
     # largest size of the font that fits, however it looks.
     path = faces[0].path

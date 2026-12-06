@@ -16,5 +16,5 @@
   "issue_tracker": "https://github.com/EarMaster/home-assistant-idotmatrix/issues",
   "loggers": ["idotmatrix"],
   "requirements": ["idotmatrix-api-client==1.2.1"],
-  "version": "1.10.9-beta.2"
+  "version": "1.10.9-beta.3"
 }
