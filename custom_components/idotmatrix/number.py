@@ -29,10 +29,14 @@ async def async_setup_entry(
 
 class _IDotMatrixScoreboardNumber(IDotMatrixEntity, NumberEntity):
     _attr_native_min_value = 0.0
-    _attr_native_max_value = 999.0
     _attr_native_step = 1.0
     _attr_mode = NumberMode.BOX
     _attr_entity_category = EntityCategory.CONFIG
+
+    @property
+    def native_max_value(self) -> float:
+        """99 on the 24x48, 999 on the other sizes."""
+        return float(self.coordinator.scoreboard_max)
 
 
 class IDotMatrixScoreboardHome(_IDotMatrixScoreboardNumber):

@@ -52,6 +52,16 @@
       }
     }
   },
+  "selector": {
+    "screen_size": {
+      "options": {
+        "16x16": "16x16",
+        "32x32": "32x32",
+        "64x64": "64x64",
+        "24x48": "24x48 (48 breit, 24 hoch)"
+      }
+    }
+  },
   "services": {
     "show_icon_message": {
       "name": "Symbol & Nachricht anzeigen",
@@ -239,6 +249,9 @@
     }
   },
   "exceptions": {
+    "scoreboard_out_of_range": {
+      "message": "{device} zeigt Punktestände von 0 bis {max}."
+    },
     "no_target_display": {
       "message": "Im gewählten Ziel wurde kein geladenes iDotMatrix-Display gefunden."
     },

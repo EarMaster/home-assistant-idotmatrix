@@ -10,6 +10,11 @@ from homeassistant.components import bluetooth
 from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
 from homeassistant.const import CONF_NAME
 from homeassistant.data_entry_flow import FlowResult
+from homeassistant.helpers.selector import (
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+)
 
 from .const import (
     CONF_DEVICE_NAME,
@@ -171,8 +176,12 @@ class IDotMatrixConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             description_placeholders={"name": self._selected_device.get("name", "")},
             data_schema=vol.Schema(
                 {
-                    vol.Optional(CONF_SCREEN_SIZE, default=DEFAULT_SCREEN_SIZE): vol.In(
-                        list(SCREEN_SIZES.keys())
+                    vol.Optional(CONF_SCREEN_SIZE, default=DEFAULT_SCREEN_SIZE): SelectSelector(
+                        SelectSelectorConfig(
+                            options=list(SCREEN_SIZES),
+                            mode=SelectSelectorMode.DROPDOWN,
+                            translation_key="screen_size",
+                        )
                     ),
                 }
             ),
