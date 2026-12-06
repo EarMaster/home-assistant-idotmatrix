@@ -109,7 +109,7 @@ Once configured, the integration creates several entities:
   | Tiny5 | small, narrow | most European languages | 8 / 8 / 16 / 8 px (accents clipped on 16×16) |
   | Cozette | thin, terminal | most European languages | 7 / 13 / 26 / 13 px (not quite sharp on 16×16, accents clipped on 24×48) |
   | Rain DRM3 | rounded | most European languages except Turkish (ğ, ı, İ) and Esperanto | 6 / 13 / 24 / 9 px |
-  | Spleen | thin, terminal | most European languages; ASCII only on 16×16 | 8 / 16 / 24 / 8 px |
+  | Spleen | thin, terminal | most European languages; ASCII only at 8 px (Icon & Message on 16×16 and 24×48) | 8 / 16 / 24 / 8 px |
 
   For **Text: Message** the font size is rounded down to the font's nearest sharp size that fits the display's 16×32 character cell (Rain DRM3 uses the exact size). On 16×16 and 24×48 displays the cell is 8×16, so only **Spleen** (at size 16) fills its height; the other fonts stay smaller. Characters a font lacks are left out or shown as a box.
 - **Icon & Message: Text Color** / **Icon & Message: Icon Color**: Preset colors used by Icon & Message. The icon color applies to MDI icons only — LaMetric icons and image files keep their own colors. Changing either re-sends the message if it is currently on screen. Any other color can be set with the `idotmatrix.show_icon_message` action; the select then shows `custom`.
