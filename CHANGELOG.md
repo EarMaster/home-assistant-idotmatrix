@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.9] - 2026-12-06
+
+### Added
+- Support for the 24x48 display (48 pixels wide, 24 high): choose it as the screen size when adding the display. Text uses 8x16 characters there, the scoreboard goes up to 99 and the Display Preview is twice as wide as high. Thanks to @meeowgler for the implementation and all the testing on the device (#6)
+
+### Changed
+- idotmatrix-api-client 1.2.1 (was 0.3.0). Animated GIFs from Image: File keep all their frames and frame times
+- "Enable debug logging" also covers the Bluetooth library, so one log has everything needed for a bug report
+
+### Fixed
+- Spleen at a font size below 12 left out umlauts and other non-ASCII characters on 16x16 and 24x48 displays; text now uses a Spleen size that has them
+
 ## [1.10.8] - 2026-12-02
 
 ### Added
